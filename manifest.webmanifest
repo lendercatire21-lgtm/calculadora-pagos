@@ -1,0 +1,20 @@
+{
+  "name": "¿Cómo pago? — Calculadora personal",
+  "short_name": "¿Cómo pago?",
+  "description": "Compara en segundos tus opciones de pago en caja y descubre cuál te conviene más.",
+  "lang": "es-VE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F7F8",
+  "theme_color": "#1F1F1F",
+  "icons": [
+    {
+      "src": "./icono.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
