@@ -6,7 +6,9 @@ import {
   formatoPorcentajeDelta,
   calcularComparacion,
   formatearResumenTexto,
-} from './calc.js'
+} from './calc.js?v=3'
+
+const clonar = obj => JSON.parse(JSON.stringify(obj))
 
 const SB_URL = 'https://dfzaskuxbegnzzoqvsrd.supabase.co'
 const SB_APIKEY = 'sb_publishable_lbzqlPzo38nWSLWxEW75GQ_ibF0rnyb'
@@ -23,7 +25,7 @@ const estado = {
   modoManualPuro: false,
   enLinea: false,
   actualizadoEn: null,
-  tasasServidor: structuredClone(TASAS_RESPALDO),
+  tasasServidor: clonar(TASAS_RESPALDO),
   tasasManuales: null,
   montos: {},
   ultimoResultado: null,
@@ -35,7 +37,7 @@ const $ = id => document.getElementById(id)
 // ==================== UTILIDADES ====================
 function tasasActivas() {
   if (!estado.tasasManuales) return estado.tasasServidor
-  const base = structuredClone(estado.tasasServidor)
+  const base = clonar(estado.tasasServidor)
   if (estado.tasasManuales.bcv_usd > 0) base.bcv_usd = estado.tasasManuales.bcv_usd
   if (estado.tasasManuales.bcv_eur > 0) base.bcv_eur = estado.tasasManuales.bcv_eur
   for (const [cat, val] of Object.entries(estado.tasasManuales.tasas || {})) {
@@ -145,7 +147,7 @@ async function sincronizarTasas(codigo) {
     return { ok: false, error: resp?.error || 'codigo_invalido' }
   }
 
-  const tasasCombinadas = structuredClone(TASAS_RESPALDO.tasas)
+  const tasasCombinadas = clonar(TASAS_RESPALDO.tasas)
   for (const [cat, info] of Object.entries(resp.tasas || {})) {
     const s = Number(info?.salida)
     if (Number.isFinite(s) && s > 0) {
@@ -793,65 +795,66 @@ function enlazarEventos() {
 
 // ==================== ARRANQUE ====================
 async function iniciar() {
-  activarCierreAfuera()
-  construirCampos()
-  enlazarEventos()
-
-  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-    navigator.serviceWorker.register('./sw.js').catch(() => {})
-  }
-
-  const cache = leerLocal(CLAVE_CACHE)
-  if (cache?.tasasServidor) {
-    estado.tasasServidor = cache.tasasServidor
-    estado.actualizadoEn = cache.actualizadoEn || null
-    estado.nombre = cache.nombre || ''
-    estado.esDueno = Boolean(cache.esDueno)
-  }
-  const manual = leerLocal(CLAVE_MANUAL)
-  if (manual?.tasas) estado.tasasManuales = manual
-
-  // Leer enlace mágico de invitado (#codigo=...) y limpiar barra inmediatamente
-  const hash = window.location.hash || ''
-  const match = hash.match(/codigo=([^&]+)/i)
-  let codigoInicial = ''
-  if (match) {
-    codigoInicial = decodeURIComponent(match[1]).trim()
-    try {
-      history.replaceState(null, '', window.location.pathname + window.location.search)
-    } catch { /* ignorar */ }
-  } else {
-    codigoInicial = leerLocal(CLAVE_CODIGO) || ''
-  }
-
-  if (!codigoInicial) {
-    mostrarVista('acceso')
-    return
-  }
-
-  estado.codigo = codigoInicial
-  // Si ya hay caché, abrimos directo para velocidad instantánea en caja y refrescamos en segundo plano
-  if (cache?.tasasServidor) {
-    pintarVisorTasas()
-    mostrarVista('entrada')
-  }
-
   try {
-    const r = await sincronizarTasas(codigoInicial)
-    if (!r.ok) {
-      estado.codigo = ''
-      guardarLocal(CLAVE_CODIGO, null)
-      $('msg-acceso').textContent = 'Tu acceso fue desactivado o el código cambió.'
+    activarCierreAfuera()
+    construirCampos()
+    enlazarEventos()
+
+    if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+      navigator.serviceWorker.register('./sw.js?v=3').catch(() => {})
+    }
+
+    const cache = leerLocal(CLAVE_CACHE)
+    if (cache?.tasasServidor) {
+      estado.tasasServidor = cache.tasasServidor
+      estado.actualizadoEn = cache.actualizadoEn || null
+      estado.nombre = cache.nombre || ''
+      estado.esDueno = Boolean(cache.esDueno)
+    }
+    const manual = leerLocal(CLAVE_MANUAL)
+    if (manual?.tasas) estado.tasasManuales = manual
+
+    // Leer enlace mágico de invitado (#codigo=...) y limpiar barra inmediatamente
+    const hash = window.location.hash || ''
+    const match = hash.match(/codigo=([^&]+)/i)
+    let codigoInicial = ''
+    if (match) {
+      codigoInicial = decodeURIComponent(match[1]).trim()
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search)
+      } catch { /* ignorar */ }
+    } else {
+      codigoInicial = leerLocal(CLAVE_CODIGO) || ''
+    }
+
+    if (!codigoInicial) {
       mostrarVista('acceso')
       return
     }
-    guardarLocal(CLAVE_CODIGO, codigoInicial)
+
+    estado.codigo = codigoInicial
+    // Abrimos siempre de inmediato con las tasas guardadas o de respaldo (nunca pantalla en blanco)
     pintarVisorTasas()
     mostrarVista('entrada')
+
+    try {
+      const r = await sincronizarTasas(codigoInicial)
+      if (!r.ok) {
+        estado.codigo = ''
+        guardarLocal(CLAVE_CODIGO, null)
+        $('msg-acceso').textContent = 'Tu acceso fue desactivado o el código cambió.'
+        mostrarVista('acceso')
+        return
+      }
+      guardarLocal(CLAVE_CODIGO, codigoInicial)
+      pintarVisorTasas()
+      if ($('vista-resultado').hidden) mostrarVista('entrada')
+    } catch {
+      estado.enLinea = false
+      pintarVisorTasas()
+    }
   } catch {
-    estado.enLinea = false
-    pintarVisorTasas()
-    mostrarVista('entrada')
+    mostrarVista('acceso')
   }
 }
 

@@ -1,6 +1,6 @@
-// Servicio local sin señal para que la calculadora abra al instante incluso sin internet.
-const VERSION = 'como-pago-v2'
-const ARCHIVOS = ['./', './index.html', './styles.css', './calc.js', './app.js', './manifest.webmanifest', './icono.svg']
+// Servicio local sin señal con limpieza automática de versiones anteriores.
+const VERSION = 'como-pago-v3'
+const ARCHIVOS = ['./', './index.html', './styles.css?v=3', './calc.js?v=3', './app.js?v=3', './manifest.webmanifest', './icono.svg']
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -23,7 +23,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return
 
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then(res => {
         if (res.ok) {
           const copia = res.clone()
