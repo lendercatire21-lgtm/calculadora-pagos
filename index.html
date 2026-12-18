@@ -118,28 +118,17 @@
             </div>
           </section>
 
-          <!-- Tarjeta de formas de pago -->
-          <section class="tarjeta" aria-labelledby="titulo-opciones">
+          <!-- Tarjeta de formas de pago (solo su interior se desplaza si hace falta) -->
+          <section class="tarjeta tarjeta-opciones" aria-labelledby="titulo-opciones">
             <div class="encabezado-tarjeta">
               <h2 id="titulo-opciones">Opciones del comercio</h2>
               <span>Mínimo dos montos</span>
             </div>
 
-            <div id="lista-vias-principales" class="lista-campos"></div>
-
-            <button
-              id="btn-extras"
-              type="button"
-              class="btn-otra-via"
-              aria-expanded="false"
-              aria-controls="lista-vias-extras"
-            >
-              <span aria-hidden="true">＋</span>
-              <span id="texto-btn-extras">Agregar otra opción</span>
-            </button>
-            <p id="nota-extras" class="nota-extras">Panamá · Zinli · Wally · Euros en efectivo</p>
-
-            <div id="lista-vias-extras" class="lista-campos extras" hidden></div>
+            <div class="zona-opciones-scroll">
+              <div id="lista-vias-principales" class="grid-opciones"></div>
+              <div id="lista-vias-extras" class="grid-opciones extras" hidden></div>
+            </div>
 
             <p id="msg-calcular" class="mensaje-error" role="status" aria-live="polite"></p>
           </section>

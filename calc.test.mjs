@@ -60,8 +60,10 @@ test('ejemplo de Lender: cien dólares en Binance vs cien dólares en Zelle gana
   assert.equal(res.ok, true)
   assert.equal(res.ganadora.via.id, 'USD-USA')
   assert.ok(res.ahorroMaximo > 2.5 && res.ahorroMaximo < 2.7)
-  const texto = formatearResumenTexto(res)
-  assert.match(texto, /Mejor opción: Zelle/)
+  const texto = formatearResumenTexto(res, TASAS_RESPALDO)
+  assert.match(texto, /\*¿Cómo conviene pagar hoy\?\*/)
+  assert.match(texto, /Mejor opción:\* Zelle/)
+  assert.match(texto, /Tasas de referencia: BCV/)
 })
 
 test('acepta opciones adicionales como Zinli y Euros en efectivo', () => {

@@ -1,5 +1,5 @@
 // Servicio local sin señal para que la calculadora abra al instante incluso sin internet.
-const VERSION = 'como-pago-v1'
+const VERSION = 'como-pago-v2'
 const ARCHIVOS = ['./', './index.html', './styles.css', './calc.js', './app.js', './manifest.webmanifest', './icono.svg']
 
 self.addEventListener('install', event => {

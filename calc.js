@@ -268,19 +268,45 @@ export function calcularComparacion(montosPorVia, tasasMap) {
   }
 }
 
-export function formatearResumenTexto(res) {
+export function formatearResumenTexto(res, tasasInfo = null) {
   if (!res?.ok) return ''
   const lineas = [
-    `Mejor opción: ${res.ganadora.via.nombre} (${res.ganadora.textoCaja})`,
-    `Costo real: ${formatoVE(res.ganadora.costoReal, 2)} dólares digitales`,
-    `Ahorro máximo: ${formatoVE(res.ahorroMaximo, 2)} dólares digitales (${formatoVE(res.ahorroMaximoPct, 1)} %) frente a ${res.masCara.via.nombre}`,
+    '*¿Cómo conviene pagar hoy?*',
     '',
-    'Comparativa:',
+    `✅ *Mejor opción:* ${res.ganadora.via.nombre} (${res.ganadora.textoCaja})`,
+    `• Costo real: *${formatoVE(res.ganadora.costoReal, 2)} dólares digitales*`,
+    `• Ahorro máximo: *${formatoVE(res.ahorroMaximo, 2)} dólares digitales (${formatoVE(res.ahorroMaximoPct, 1)} %)* frente a ${res.masCara.via.nombre}`,
+    '',
+    '*Comparativa de opciones:*',
     ...res.ordenadas.map(op =>
       op.esGanadora
-        ? `1. ${op.via.nombre}: ${op.textoCaja} -> ${formatoVE(op.costoReal, 2)} dig. (Ganadora)`
-        : `${op.posicion}. ${op.via.nombre}: ${op.textoCaja} -> ${formatoVE(op.costoReal, 2)} dig. (+${formatoVE(op.extra, 2)} · +${formatoVE(op.extraPct, 1)} %)`
+        ? `1. *${op.via.nombre}:* ${op.textoCaja} → ${formatoVE(op.costoReal, 2)} dólares digitales *(Mejor opción)*`
+        : `${op.posicion}. *${op.via.nombre}:* ${op.textoCaja} → ${formatoVE(op.costoReal, 2)} dólares digitales (+${formatoVE(op.extra, 2)} · +${formatoVE(op.extraPct, 1)} %)`
     ),
   ]
+
+  if (res.tasaComercio) {
+    lineas.push(
+      '',
+      `💡 *Dato clave:* Este comercio toma el dólar a ${formatoVE(res.tasaComercio.implicita, 2)} Bs (tu rendimiento real hoy es ${formatoVE(res.tasaComercio.miTasaBs, 2)} Bs).`
+    )
+  }
+
+  if (res.alertaFalsoDescuento) {
+    const a = res.alertaFalsoDescuento
+    lineas.push(
+      `⚠️ *Ojo:* Aunque ${a.aparente} pide $ ${formatoVE(a.diferenciaNominal, 2)} menos que ${a.mejor}, pagar por ${a.mejor} ahorra ${formatoVE(a.ahorroReal, 2)} dólares digitales reales.`
+    )
+  }
+
+  if (tasasInfo) {
+    const partes = []
+    if (tasasInfo.bcv_usd > 0) partes.push(`BCV ${formatoVE(tasasInfo.bcv_usd, 2)} Bs`)
+    if (tasasInfo.tasas?.['VES-VEN']?.salida > 0) partes.push(`Binance ${formatoVE(tasasInfo.tasas['VES-VEN'].salida, 2)} Bs`)
+    if (partes.length) {
+      lineas.push('', `_Tasas de referencia: ${partes.join(' · ')}_`)
+    }
+  }
+
   return lineas.join('\n')
 }

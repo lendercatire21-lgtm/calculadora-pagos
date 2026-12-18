@@ -225,9 +225,9 @@ function pintarVisorTasas() {
   $('btn-invitados').hidden = !estado.esDueno
 }
 
-function crearCampoVia(via, esUltimo) {
+function crearCampoVia(via, esUltimo, anchoTotal = false) {
   const wrap = document.createElement('div')
-  wrap.className = 'fila-pago'
+  wrap.className = `fila-pago${anchoTotal ? ' ancho-total' : ''}`
 
   const top = document.createElement('div')
   top.className = 'fila-pago-top'
@@ -237,11 +237,13 @@ function crearCampoVia(via, esUltimo) {
   label.htmlFor = `monto-${via.id}`
   label.textContent = via.nombre
 
-  const sub = document.createElement('span')
-  sub.className = 'sub-metodo'
-  sub.textContent = via.sub
-
-  top.append(label, sub)
+  top.append(label)
+  if (anchoTotal && via.sub) {
+    const sub = document.createElement('span')
+    sub.className = 'sub-metodo'
+    sub.textContent = via.sub
+    top.append(sub)
+  }
 
   const caja = document.createElement('div')
   caja.className = 'caja-input'
@@ -280,10 +282,34 @@ function construirCampos() {
   const extras = VIAS_CATALOGO.filter(v => !v.principal)
 
   const contP = $('lista-vias-principales')
-  contP.replaceChildren(...principales.map((v, i) => crearCampoVia(v, i === principales.length - 1)))
+  const nodosP = principales.map((v, i) => crearCampoVia(v, i === principales.length - 1, v.id === 'VES-VEN'))
 
+  const celdaExtra = document.createElement('div')
+  celdaExtra.className = 'fila-pago'
+  const lblExtra = document.createElement('span')
+  lblExtra.className = 'sub-metodo'
+  lblExtra.textContent = 'Más opciones'
+  const btnExtra = document.createElement('button')
+  btnExtra.id = 'btn-extras'
+  btnExtra.type = 'button'
+  btnExtra.className = 'btn-otra-via'
   const contE = $('lista-vias-extras')
-  contE.replaceChildren(...extras.map((v, i) => crearCampoVia(v, i === extras.length - 1)))
+  const abiertas = !contE.hidden
+  btnExtra.setAttribute('aria-expanded', String(abiertas))
+  btnExtra.setAttribute('aria-controls', 'lista-vias-extras')
+  btnExtra.textContent = abiertas ? '− Ocultar extras' : '＋ Otra opción'
+  btnExtra.addEventListener('click', () => {
+    const abrir = contE.hidden
+    contE.hidden = !abrir
+    btnExtra.setAttribute('aria-expanded', String(abrir))
+    btnExtra.textContent = abrir ? '− Ocultar extras' : '＋ Otra opción'
+    if (abrir) contE.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  })
+  celdaExtra.append(lblExtra, btnExtra)
+  nodosP.push(celdaExtra)
+  contP.replaceChildren(...nodosP)
+
+  contE.replaceChildren(...extras.map((v, i) => crearCampoVia(v, i === extras.length - 1, false)))
 
   actualizarContador()
 }
@@ -591,16 +617,6 @@ function enlazarEventos() {
     mostrarVista('acceso')
   })
 
-  // Opciones adicionales de Venezuela
-  $('btn-extras').addEventListener('click', () => {
-    const cont = $('lista-vias-extras')
-    const abrir = cont.hidden
-    cont.hidden = !abrir
-    $('nota-extras').hidden = abrir
-    $('btn-extras').setAttribute('aria-expanded', String(abrir))
-    $('texto-btn-extras').textContent = abrir ? 'Ocultar opciones adicionales' : 'Agregar otra opción'
-  })
-
   // Calcular mejor opción
   $('form-calcular').addEventListener('submit', e => {
     e.preventDefault()
@@ -626,12 +642,32 @@ function enlazarEventos() {
   })
 
   $('btn-copiar').addEventListener('click', async () => {
-    const texto = formatearResumenTexto(estado.ultimoResultado)
+    const texto = formatearResumenTexto(estado.ultimoResultado, tasasActivas())
     if (!texto) return
+    let copiado = false
     try {
       await navigator.clipboard.writeText(texto)
-      $('msg-copiar').textContent = 'Resumen copiado listo para pegar.'
+      copiado = true
     } catch {
+      try {
+        const area = document.createElement('textarea')
+        area.value = texto
+        area.style.position = 'fixed'
+        area.style.opacity = '0'
+        document.body.append(area)
+        area.select()
+        copiado = document.execCommand('copy')
+        area.remove()
+      } catch {
+        copiado = false
+      }
+    }
+    if (copiado) {
+      const btn = $('btn-copiar')
+      btn.textContent = '¡Copiado!'
+      $('msg-copiar').textContent = 'Mensaje listo para pegar en WhatsApp.'
+      setTimeout(() => { btn.textContent = 'Copiar' }, 2000)
+    } else {
       $('msg-copiar').textContent = 'No se pudo copiar automáticamente.'
     }
   })

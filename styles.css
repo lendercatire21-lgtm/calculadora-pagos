@@ -24,7 +24,8 @@
 }
 
 html, body {
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
   background: var(--bg-fondo);
   font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--ink);
@@ -65,11 +66,12 @@ input:focus-visible {
 .contenedor-app {
   width: 100%;
   max-width: 440px;
-  min-height: 100dvh;
+  height: 100dvh;
   margin: 0 auto;
   background: var(--bg-fondo);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 @media (min-width: 520px) {
@@ -79,8 +81,7 @@ input:focus-visible {
   }
 
   .contenedor-app {
-    min-height: calc(100dvh - 40px);
-    max-height: 920px;
+    height: min(calc(100dvh - 40px), 880px);
     border-radius: 28px;
     border: 1px solid var(--border);
     box-shadow: 0 20px 54px rgba(18, 18, 22, 0.1);
@@ -275,12 +276,18 @@ input:focus-visible {
 }
 
 .cuerpo {
-  padding: 4px 16px 16px;
+  padding: 2px 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#vista-resultado .cuerpo {
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* ==================== VISOR INFORMATIVO DE TASAS ==================== */
@@ -385,10 +392,29 @@ input:focus-visible {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 20px;
-  padding: 16px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+}
+
+.tarjeta-opciones {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.zona-opciones-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-inline-end: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .encabezado-tarjeta {
@@ -396,6 +422,7 @@ input:focus-visible {
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .encabezado-tarjeta h2 {
@@ -409,15 +436,30 @@ input:focus-visible {
   color: var(--muted);
 }
 
+.grid-opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.grid-opciones > * {
+  min-width: 0;
+}
+
+.grid-opciones .fila-pago.ancho-total {
+  grid-column: 1 / -1;
+}
+
+.grid-opciones.extras {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
 .lista-campos {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.lista-campos.extras {
-  padding-top: 6px;
-  border-top: 1px solid var(--border);
+  gap: 10px;
 }
 
 .fila-pago {
@@ -484,6 +526,7 @@ input:focus-visible {
   border: none;
   outline: none;
   flex: 1;
+  width: 100%;
   min-width: 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -499,25 +542,31 @@ input:focus-visible {
 }
 
 .btn-otra-via {
-  min-height: 42px;
+  min-height: 44px;
+  width: 100%;
   border-radius: 12px;
   border: 1.5px dashed #D4D4DB;
   background: #FAFAFB;
-  color: var(--muted);
-  font-size: 12.5px;
+  color: var(--ink);
+  font-size: 12px;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  padding: 0 10px;
 }
 
-.nota-extras {
-  font-size: 10.5px;
-  font-weight: 500;
-  color: var(--muted);
-  text-align: center;
-  margin-top: -6px;
+@media (pointer: coarse) {
+  .btn-otra-via {
+    min-height: 48px;
+  }
+}
+
+.btn-otra-via[aria-expanded="true"] {
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--secondary-bg);
 }
 
 /* ==================== PIE Y BOTONES ==================== */
